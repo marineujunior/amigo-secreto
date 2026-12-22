@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Amigo secreto da família</title>
-<meta name="claude:search" content="Sorteador de amigo secreto de Natal. Cadastre os nomes e o WhatsApp de cada pessoa, faça o sorteio automático e envie a cada uma um link secreto que revela só para ela quem tirou, sem que o organizador veja os pares. Visual natalino em vermelho com presentes desenhados.">
+<meta name="claude:search" content="Sorteador de amigo secreto de Natal. Cadastre os nomes, defina quem não pode tirar quem, faça o sorteio automático e envie a cada pessoa um link secreto que revela só para ela quem tirou, sem que o organizador veja os pares. Visual natalino em vermelho com presentes desenhados.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -36,6 +36,11 @@ button.big{font-size:19px;padding:12px 28px;background:var(--pine)}
 button:disabled{opacity:.45;cursor:not-allowed}
 .wa{background:#1f8a4c}
 .wa.done{background:transparent;color:var(--pine);border:2px solid var(--pine)}
+select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;min-height:44px;margin:6px 0}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+#rules{margin-top:4px}
 ul{list-style:none;margin:14px 0 0;padding:0}
 li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
 li .n{font-weight:700;flex:1 1 140px}
@@ -77,7 +82,7 @@ body.rv #reveal{display:grid}body.rv #app{display:none}
 <header class="hero"><div class="wrap">
   <div>
     <h1>Amigo secreto da família</h1>
-    <p>Coloque o nome e o WhatsApp de cada pessoa e faça o sorteio. Cada um recebe um link que só revela o nome quando a própria pessoa abre. Você não vê quem tirou quem.</p>
+    <p>Coloque o nome de cada pessoa, diga quem não pode tirar quem e faça o sorteio. Cada um recebe um link que só revela o nome quando a própria pessoa abre. Você não vê quem tirou quem.</p>
   </div>
   <svg viewBox="0 0 420 220" aria-hidden="true">
     <polygon points="330,20 390,130 270,130" fill="#1f6b3a"/><polygon points="330,60 400,190 260,190" fill="#185a30"/><rect x="320" y="190" width="20" height="30" fill="#5a2a14"/>
@@ -95,7 +100,6 @@ body.rv #reveal{display:grid}body.rv #app{display:none}
       <h2>Quem participa</h2>
       <form id="add" class="row" autocomplete="off">
         <div><label for="nome">Nome</label><input id="nome" placeholder="Ex.: Vó Lurdes"></div>
-        <div><label for="fone">WhatsApp com DDD (opcional)</label><input id="fone" inputmode="tel" placeholder="Ex.: 51 99999-1234"></div>
         <div style="flex-basis:100%"><label for="sug">Sugestão de presente (opcional)</label><input id="sug" placeholder="Ex.: livro de receitas, perfume, pantufa"></div>
         <button type="submit">Adicionar</button>
       </form>
@@ -109,9 +113,24 @@ body.rv #reveal{display:grid}body.rv #app{display:none}
         <div><label for="valor">Valor sugerido</label><input id="valor" placeholder="Ex.: R$ 100"></div>
       </div>
       <p class="note">O valor vai na mensagem de cada pessoa.</p>
-      <div style="margin-top:14px"><label for="base">Link compartilhado desta página</label><input id="base" placeholder="Cole aqui o link público da página"></div>
-      <p class="note">Para a família abrir o link, compartilhe esta página como “qualquer pessoa com o link” no claude.ai. Já vem preenchido; troque só se o link for outro.</p>
+      <div id="baseBox"><div style="margin-top:14px"><label for="base">Link compartilhado desta página</label><input id="base" placeholder="Cole aqui o link público da página"></div>
+      <p class="note">Para a família abrir o link, compartilhe esta página como “qualquer pessoa com o link” no claude.ai. Já vem preenchido; troque só se o link for outro.</p></div>
     </div>
+  </section>
+
+  <section>
+    <h2>Quem não pode tirar quem</h2>
+    <p class="note" style="margin:0 0 12px">Opcional. Use para casais, pais e filhos, ou quem já se tirou no ano passado.</p>
+    <form id="ruleForm" autocomplete="off">
+      <div class="row">
+        <div><label for="ra">Pessoa</label><select id="ra"></select></div>
+        <div><label for="rb">Não pode tirar</label><select id="rb"></select></div>
+        <button type="submit">Adicionar regra</button>
+      </div>
+      <label class="chk" for="rboth"><input type="checkbox" id="rboth" checked> Vale para os dois lados (um não tira o outro)</label>
+    </form>
+    <p class="err" id="ruleErr"></p>
+    <ul id="rules"></ul>
   </section>
 
   <section>
@@ -122,15 +141,15 @@ body.rv #reveal{display:grid}body.rv #app{display:none}
     </div>
     <p class="err" id="drawErr"></p>
     <div id="sendBox" hidden>
-      <p>Sorteio feito. Toque em cada botão: o WhatsApp abre com a mensagem pronta e você só aperta enviar. Para quem está sem número, copie a mensagem e cole na conversa da pessoa. A mensagem traz apenas um link, sem o nome sorteado.</p>
+      <p>Sorteio feito. Toque em “Copiar mensagem”, abra a conversa da pessoa no WhatsApp e cole. A mensagem traz apenas um link, sem o nome sorteado.</p>
       <ul id="send"></ul>
       <p class="note">Não abra os links você mesmo, senão vê o spoiler.</p>
     </div>
   </section>
 
   <section class="how">
-    <div><b>1. Cadastre</b>O nome de cada pessoa da casa e, se quiser, o WhatsApp e uma sugestão de presente. Mínimo de 3.</div>
-    <div><b>2. Sorteie</b>Ninguém tira a si mesmo. Os pares ficam escondidos, nem você vê.</div>
+    <div><b>1. Cadastre</b>O nome de cada pessoa e, se quiser, uma sugestão de presente. Mínimo de 3.</div>
+    <div><b>2. Sorteie</b>Ninguém tira a si mesmo nem quem está nas regras. Os pares ficam escondidos, nem você vê.</div>
     <div><b>3. Envie</b>Cada pessoa recebe um link no WhatsApp e só ela abre e descobre quem tirou, junto com a sugestão de presente.</div>
   </section>
 </main>
@@ -195,22 +214,31 @@ if (h) {
 
 addEventListener("hashchange", () => location.reload());
 // ---------- organizador ----------
-let st = { people: [], tokens: null, sent: {}, valor: "", base: BASE_DEFAULT };
+let st = { people: [], rules: [], tokens: null, sent: {}, valor: "", base: BASE_DEFAULT };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 
-const digits = s => s.replace(/\D/g, "");
-const normPhone = s => { let d = digits(s); if (d.length === 10 || d.length === 11) d = "55" + d; return d; };
-const fmtPhone = d => !d ? "sem número" : d.startsWith("55") && d.length >= 12 ? `(${d.slice(2,4)}) ${d.slice(4, -4)}-${d.slice(-4)}` : "+" + d;
+// regras: { a, b, both } por nome
+const blocked = (a, b) => a === b || st.rules.some(r => (r.a === a && r.b === b) || (r.both && r.a === b && r.b === a));
+const renderRules = () => {
+  const opts = st.people.map(p => `<option>${esc(p.n)}</option>`).join("");
+  const ka = $("ra").value, kb = $("rb").value;
+  $("ra").innerHTML = opts; $("rb").innerHTML = opts;
+  if (ka) $("ra").value = ka; if (kb) $("rb").value = kb;
+  if ($("rb").selectedIndex === $("ra").selectedIndex && st.people.length > 1) $("rb").selectedIndex = ($("ra").selectedIndex + 1) % st.people.length;
+  $("rules").innerHTML = st.rules.map((r, i) =>
+    `<li><span class="n">${r.both ? `${esc(r.a)} e ${esc(r.b)} não se tiram` : `${esc(r.a)} não pode tirar ${esc(r.b)}`}</span>${st.tokens ? "" : `<button class="x" data-i="${i}" aria-label="Remover regra">×</button>`}</li>`).join("");
+  $("ruleForm").querySelectorAll("select,input,button").forEach(e => e.disabled = !!st.tokens || st.people.length < 2);
+};
 
 const renderList = () => {
   $("list").innerHTML = st.people.map((p, i) =>
-    `<li><span class="n">${esc(p.n)}${p.s ? `<span class="s">Quer: ${esc(p.s)}</span>` : ""}</span><span class="p">${esc(fmtPhone(p.f))}</span>${st.tokens ? "" : `<button class="x" data-i="${i}" aria-label="Remover ${esc(p.n)}">×</button>`}</li>`).join("");
+    `<li><span class="n">${esc(p.n)}${p.s ? `<span class="s">Quer: ${esc(p.s)}</span>` : ""}</span>${st.tokens ? "" : `<button class="x" data-i="${i}" aria-label="Remover ${esc(p.n)}">×</button>`}</li>`).join("");
   const n = st.people.length;
   $("count").textContent = n ? `${n} ${n === 1 ? "pessoa" : "pessoas"}${n < 3 ? " · faltam " + (3 - n) + " para sortear" : ""}` : "Ninguém ainda. Adicione a primeira pessoa acima.";
   $("draw").hidden = !!st.tokens; $("redo").hidden = !st.tokens;
   $("draw").disabled = n < 3;
   $("add").querySelectorAll("input,button").forEach(e => e.disabled = !!st.tokens);
-  renderSend();
+  renderRules(); renderSend();
 };
 
 const link = i => {
@@ -227,38 +255,65 @@ const renderSend = () => {
   if (!st.tokens) return;
   $("send").innerHTML = st.people.map((p, i) => {
     const done = st.sent[i];
-    return `<li><span class="n">${esc(p.n)}</span><span class="p">${esc(fmtPhone(p.f))}</span>
-      ${p.f ? `<a class="btn wa${done ? " done" : ""}" data-i="${i}" target="_blank" rel="noopener" href="https://wa.me/${p.f}?text=${encodeURIComponent(msg(i))}">${done ? "Enviado · reenviar" : "Enviar no WhatsApp"}</a>`
-        : `<button type="button" class="wa cp${done ? " done" : ""}" data-i="${i}">${done ? "Copiado · copiar de novo" : "Copiar mensagem"}</button>`}</li>`;
+    return `<li><span class="n">${esc(p.n)}</span>
+      <button type="button" class="wa cp${done ? " done" : ""}" data-i="${i}">${done ? "Copiado · copiar de novo" : "Copiar mensagem"}</button></li>`;
   }).join("");
 };
 
 $("add").addEventListener("submit", e => {
   e.preventDefault();
-  const n = $("nome").value.trim(), f = normPhone($("fone").value);
+  const n = $("nome").value.trim();
   if (!n) return $("addErr").textContent = "Escreva o nome.";
-  if (f && f.length < 12) return $("addErr").textContent = "Confira o número: coloque o DDD e o número completo.";
   if (st.people.some(p => p.n.toLowerCase() === n.toLowerCase())) return $("addErr").textContent = "Esse nome já está na lista. Use um apelido para diferenciar.";
   $("addErr").textContent = "";
   const s = $("sug").value.trim();
-  st.people.push(s ? { n, f, s } : { n, f }); $("nome").value = ""; $("fone").value = ""; $("sug").value = ""; $("nome").focus();
+  st.people.push(s ? { n, s } : { n }); $("nome").value = ""; $("sug").value = ""; $("nome").focus();
   save(); renderList();
 });
 $("list").addEventListener("click", e => {
   const b = e.target.closest(".x"); if (!b) return;
-  st.people.splice(+b.dataset.i, 1); save(); renderList();
+  const [gone] = st.people.splice(+b.dataset.i, 1);
+  st.rules = st.rules.filter(r => r.a !== gone.n && r.b !== gone.n); save(); renderList();
+});
+$("ruleForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const a = $("ra").value, b = $("rb").value, both = $("rboth").checked;
+  if (!a || !b) return;
+  if (a === b) return $("ruleErr").textContent = "Escolha duas pessoas diferentes.";
+  const has = (x, y) => st.rules.some(r => (r.a === x && r.b === y) || (r.both && r.a === y && r.b === x));
+  const ba = both || has(b, a);
+  if (has(a, b) && ba === has(b, a)) return $("ruleErr").textContent = "Essa regra já existe.";
+  st.rules = st.rules.filter(r => !((r.a === a && r.b === b) || (r.a === b && r.b === a)));
+  st.rules.push({ a, b, both: ba });
+  $("ruleErr").textContent = ""; save(); renderList();
+});
+$("rules").addEventListener("click", e => {
+  const b = e.target.closest(".x"); if (!b) return;
+  st.rules.splice(+b.dataset.i, 1); save(); renderList();
 });
 for (const id of ["valor", "base"]) $(id).addEventListener("input", () => { st[id] = $(id).value; save(); renderSend(); });
 
-// Sattolo: gera um único ciclo, então ninguém tira a si mesmo
+// sorteio aleatório respeitando as regras; ninguém tira a si mesmo
+const rnd = m => crypto.getRandomValues(new Uint32Array(1))[0] % m;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ok = (idx, N) => idx.every((j, i) => !blocked(N[i], N[j]));
+const solve = N => {
+  const n = N.length;
+  for (let t = 0; t < 20000; t++) { const idx = shuffle([...Array(n).keys()]); if (ok(idx, N)) return idx; }
+  // poucas combinações possíveis: busca completa, em ordem aleatória
+  const used = Array(n).fill(false), idx = [];
+  const go = i => {
+    if (i === n) return true;
+    for (const j of shuffle([...Array(n).keys()])) if (!used[j] && !blocked(N[i], N[j])) { used[j] = true; idx[i] = j; if (go(i + 1)) return true; used[j] = false; }
+    return false;
+  };
+  return go(0) ? idx : null;
+};
 const draw = () => {
   if (!(st.base || "").trim()) { $("drawErr").textContent = "Cole antes o link compartilhado da página, em Detalhes da troca."; $("base").focus(); return; }
-  $("drawErr").textContent = "";
-  const n = st.people.length, idx = [...Array(n).keys()];
-  for (let i = n - 1; i > 0; i--) {
-    const j = crypto.getRandomValues(new Uint32Array(1))[0] % i;
-    [idx[i], idx[j]] = [idx[j], idx[i]];
-  }
+  const idx = solve(st.people.map(p => p.n));
+  if (!idx) { $("drawErr").textContent = "Com essas regras não dá para sortear: alguém ficou sem ninguém para tirar. Remova uma regra e tente de novo."; return; }
+  $("drawErr").textContent = ""; $("ruleErr").textContent = "";
   st.tokens = st.people.map((p, i) => enc({ g: p.n, r: st.people[idx[i]].n, s: st.people[idx[i]].s }));
   st.sent = {}; save(); renderList();
 };
@@ -268,22 +323,23 @@ $("dlgNo").addEventListener("click", () => $("dlg").classList.remove("on"));
 $("dlgYes").addEventListener("click", () => { $("dlg").classList.remove("on"); st.tokens = null; st.sent = {}; save(); renderList(); });
 $("send").addEventListener("click", async e => {
   const a = e.target.closest(".wa"); if (!a) return;
-  if (a.classList.contains("cp")) {
+  {
     const i = +a.dataset.i, li = a.closest("li");
     try { await navigator.clipboard.writeText(msg(i)); }
     catch {
       if (!li.querySelector("textarea")) { const t = document.createElement("textarea"); t.readOnly = true; t.rows = 5; t.value = msg(i); t.style.cssText = "width:100%;font:inherit;font-size:16px;padding:8px;border-radius:10px"; li.append(t); t.select(); }
       $("drawErr").textContent = "Não deu para copiar sozinho: selecione o texto que apareceu e copie."; return;
     }
-    st.sent[i] = 1; save(); renderSend(); return;
+    st.sent[i] = 1; save(); renderSend();
   }
-  st.sent[a.dataset.i] = 1; save(); setTimeout(renderSend, 300);
 });
 
 const start = d => {
   let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {}
   st = Object.assign(st, saved || {}, d && d.people ? d : {});
+  if (!Array.isArray(st.rules)) st.rules = [];
   if (!st.base || (/github\.io$/.test(location.hostname) && /claude\.ai/.test(st.base))) st.base = BASE_DEFAULT;
+  $("baseBox").hidden = /github\.io$/.test(location.hostname);
   $("valor").value = st.valor || ""; $("base").value = st.base || "";
   // converte links antigos (longos) para o formato curto, sem refazer o sorteio
   if (st.tokens && st.tokens.some(t => t.startsWith("as"))) st.tokens = st.tokens.map(t => t.startsWith("as") ? enc(decOld(t) || {}) : t), save();
